@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Bring a little eye contact back to your photos. A simple, self-hosted photo editor.">
+  <title>Look here · Eye contact, corrected</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" type="module"></script>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <a href="/" class="brand" aria-label="Look here home"><img src="/static/icon.svg" alt="" width="34" height="28">look here<span class="brand-period">.</span></a>
+      <span class="header-note">A small fix for a good photo.</span>
+    </header>
+
+    <main>
+      <div class="intro">
+        <p class="eyebrow">EYE CONTACT, CORRECTED</p>
+        <h1>A little more<br><em>look this way.</em></h1>
+        <p class="subtitle">Pick a photo. Click both eyes. Bring their gaze back to the camera.</p>
+      </div>
+
+      <section class="editor" aria-label="Photo editor">
+        <div class="editor-top">
+          <p id="instruction" aria-live="polite">Start with a photo you love.</p>
+          <button id="change-photo" class="text-button" type="button" hidden>Change photo</button>
+        </div>
+
+        <div id="drop-zone" class="drop-zone">
+          <input id="file-input" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+          <button id="upload" type="button" class="upload-button">
+            <span class="upload-icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 30 30" fill="none"><rect x="4" y="4" width="22" height="22" rx="4" stroke="currentColor" stroke-width="1.5"/><circle cx="11" cy="11" r="2" stroke="currentColor" stroke-width="1.5"/><path d="m5 22 7-7 5 5 4-4 5 5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span>
+            <span class="upload-title">Choose a photo</span>
+            <span class="upload-hint">or drop it right here</span>
+            <span class="file-types">JPG, PNG or WebP · up to 20 MB</span>
+          </button>
+        </div>
+
+        <div id="view-tools" class="view-tools" aria-label="Photo view controls" hidden>
+          <div class="zoom-controls">
+            <button id="zoom-out" type="button" class="view-button" aria-label="Zoom out">−</button>
+            <output id="zoom-level" aria-live="polite">100%</output>
+            <button id="zoom-in" type="button" class="view-button" aria-label="Zoom in">+</button>
+            <button id="zoom-fit" type="button" class="view-button">Fit</button>
+          </div>
+          <button id="pan" type="button" class="view-button" aria-pressed="false">Move photo</button>
+        </div>
+
+        <div id="photo-stage" class="photo-stage" hidden>
+          <div id="photo-viewport" class="photo-viewport">
+            <div class="photo-surface"><canvas id="photo" tabindex="0" aria-label="Photo editor. Click the center of each eye. You can drag a selection to adjust it." aria-describedby="keyboard-help"></canvas></div>
+          </div>
+          <p id="keyboard-help" class="sr-only">Use plus and minus to zoom, and zero to fit the photo. Select Move photo to drag the view without placing eyes. Use arrow keys to move the crosshair and Enter to select each eye. Press Escape to clear the selections.</p>
+          <div id="working" class="working" hidden><span class="spinner" aria-hidden="true"></span><p id="job-message" aria-live="polite">Submitting photo…</p><span id="job-detail">Your correction will appear here.</span><button id="cancel-job" type="button" class="secondary-button" hidden>Cancel waiting photo</button></div>
+        </div>
+
+        <div id="actions" class="actions" hidden>
+          <div class="selection-tools">
+            <span id="selection-count">0 of 2 eyes selected</span>
+            <button id="reset" type="button" class="text-button" hidden>Reselect eyes</button>
+            <button id="compare" type="button" class="secondary-button" aria-pressed="false" hidden>Show original</button>
+            <button id="undo-drag" type="button" class="text-button" hidden>Undo drag</button>
+          </div>
+          <div class="primary-actions">
+            <button id="correct" class="primary-button" type="button" disabled>Look at camera</button>
+            <a id="download" class="primary-button" download="look-here.png" hidden>Download photo</a>
+          </div>
+        </div>
+
+        <details id="fine-tune" class="fine-tune" hidden>
+          <summary>Fine-tune eye contact</summary>
+          <p>Not quite meeting the camera? Nudge the gaze, then select Update gaze.</p>
+          <fieldset id="gaze-controls">
+            <label for="gaze-x">Left / right <output id="gaze-x-value">Centered</output></label>
+            <input id="gaze-x" type="range" min="-0.08" max="0.08" step="0.01" value="0" aria-label="Nudge gaze left or right">
+            <label for="gaze-y">Up / down <output id="gaze-y-value">Centered</output></label>
+            <input id="gaze-y" type="range" min="-0.08" max="0.08" step="0.01" value="0" aria-label="Nudge gaze up or down">
+            <button id="gaze-reset" type="button" class="text-button">Reset gaze to center</button>
+          </fieldset>
+        </details>
+        <p id="error" class="error" role="alert" hidden></p>
+      </section>
+
+      <section class="queue-panel" aria-label="Correction queue">
+        <div class="queue-heading"><h2>Queue <span id="queue-count">0 waiting</span></h2><button id="clear-queue" class="text-button" type="button" disabled title="Cancel all waiting corrections on this server">Clear waiting</button></div>
+        <p id="queue-empty">No corrections waiting.</p>
+        <ul id="queue-list" aria-live="polite"></ul>
+        <p class="queue-note">Shared across connected devices. One correction runs at a time.</p>
+      </section>
+
+      <p class="privacy"><svg width="14" height="16" viewBox="0 0 14 16" fill="none" aria-hidden="true"><rect x="2" y="7" width="10" height="7" rx="2" stroke="currentColor"/><path d="M4 7V5a3 3 0 0 1 6 0v2" stroke="currentColor"/></svg> Photos are processed on this server. Queue results expire after 10 minutes.</p>
+      <details id="setup" class="setup" hidden><summary>Local model setup needed</summary><p>Start the app with <code>uv run --extra model look-here</code> to enable corrections. An NVIDIA GPU is required.</p></details>
+    </main>
+
+    <footer><span>Just the eyes. Still you.</span><span>Open source · Self-hosted</span></footer>
+  </div>
+</body>
+</html>
