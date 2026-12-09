@@ -124,6 +124,8 @@ function draw() {
 function update() {
   const hasPhoto = Boolean(state.original), done = Boolean(state.result);
   const locked = state.busy || state.loading || Boolean(eyeDrag) || exporting;
+  $("upload").disabled = locked;
+  document.querySelectorAll(".example-button").forEach(button => { button.disabled = locked; });
   $("drop-zone").hidden = hasPhoto;
   $("photo-stage").hidden = !hasPhoto;
   $("view-tools").hidden = !hasPhoto;
@@ -157,6 +159,64 @@ function update() {
   layoutPhoto();
   draw();
 }
+
+async function loadExample(example) {
+  if (state.busy || state.loading || eyeDrag || exporting) return;
+  let file;
+  state.loading = true;
+  showError();
+  update();
+  try {
+    const response = await fetch(`/static/examples/${encodeURIComponent(example.file)}`);
+    if (!response.ok) throw new Error("This example could not be loaded. Please try again.");
+    file = new File([await response.blob()], example.file, { type: "image/jpeg" });
+  } catch (error) { showError(error.message); }
+  finally { state.loading = false; update(); }
+  if (!file) return;
+  await loadPhoto(file);
+  if (state.file !== file) return;
+  state.eyes = example.eyes.map(([x, y]) => ({ x, y }));
+  update();
+  canvas.focus({ preventScroll: true });
+}
+
+async function showExamples() {
+  try {
+    const response = await fetch("/static/examples/examples.json");
+    if (!response.ok) return;
+    const examples = await response.json();
+    for (const example of examples) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "example-button";
+      button.setAttribute("aria-label", `Try ${example.label.toLowerCase()}`);
+      const photo = document.createElement("img");
+      photo.src = `/static/examples/${encodeURIComponent(example.file)}`;
+      photo.alt = "";
+      photo.width = example.width; photo.height = example.height;
+      const label = document.createElement("span");
+      label.textContent = example.label;
+      button.append(photo, label);
+      button.addEventListener("click", () => loadExample(example));
+      $("example-list").append(button);
+      const credit = document.createElement("li");
+      const source = document.createElement("a");
+      source.href = example.source; source.target = "_blank"; source.rel = "noopener noreferrer";
+      source.textContent = `${example.label} by ${example.author}`;
+      const license = document.createElement("a");
+      license.href = example.license_url; license.target = "_blank"; license.rel = "noopener noreferrer";
+      license.textContent = "CC0";
+      credit.append(source, " · ", license);
+      $("example-credits").append(credit);
+    }
+    $("examples").hidden = false;
+    update();
+  } catch {
+    $("examples").hidden = false;
+    $("examples").textContent = "Example photos are unavailable. You can still upload a photo.";
+  }
+}
+showExamples();
 
 async function loadPhoto(file) {
   if (!file || state.busy || state.loading || eyeDrag || exporting) return;

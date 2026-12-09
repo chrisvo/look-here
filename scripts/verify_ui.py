@@ -66,6 +66,14 @@ def run():
             page.goto(f"http://127.0.0.1:{port}")
             page.get_by_role("button", name="Choose a photo").wait_for()
             page.screenshot(path=str(ARTIFACTS / "empty.png"), full_page=True)
+            examples = json.loads((Path(__file__).parents[1] / "src/look_here/static/examples/examples.json").read_text())
+            for example in examples:
+                page.get_by_role("button", name=f"Try {example['label'].lower()}", exact=True).click()
+                page.wait_for_function("size => { const photo = document.getElementById('photo'); return photo.width === size[0] && photo.height === size[1] && !document.getElementById('correct').disabled; }", arg=[example["width"], example["height"]])
+                page.get_by_text("2 of 2 eyes selected").wait_for()
+                assert page.get_by_role("button", name="Look at camera", exact=True).is_enabled()
+                assert page.locator("#photo").evaluate("el => [el.width, el.height]") == [example["width"], example["height"]]
+            page.screenshot(path=str(ARTIFACTS / "example-loaded.png"), full_page=True)
             page.locator("#file-input").set_input_files(source_path)
             photo = page.locator("#photo")
             photo.wait_for(state="visible")

@@ -1,0 +1,74 @@
+[
+  {
+    "id": "winter",
+    "label": "Winter portrait",
+    "file": "winter-portrait.jpg",
+    "author": "Petr Kratochvil",
+    "source": "https://commons.wikimedia.org/wiki/File:Winter_Woman_Portrait.jpg",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/9/93/Winter_Woman_Portrait.jpg",
+    "eyes": [
+      [
+        0.447,
+        0.311
+      ],
+      [
+        0.699,
+        0.323
+      ]
+    ],
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source_sha256": "5e8731c7cce291aade20fe5b0de95dbfd1a39d49e4534785b45250dcdbca81c9",
+    "sha256": "e3794d7217b8f47ed87f5c0caa454b6b232c734665c53f8df5104fa7403679b8",
+    "width": 800,
+    "height": 1200
+  },
+  {
+    "id": "portrait",
+    "label": "Bearded portrait",
+    "file": "bearded-portrait.jpg",
+    "author": "rottonara",
+    "source": "https://commons.wikimedia.org/wiki/File:Portrait-Person-Old-Man-Man-Head-1615262.jpg",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/3/35/Portrait-Person-Old-Man-Man-Head-1615262.jpg",
+    "eyes": [
+      [
+        0.37,
+        0.33
+      ],
+      [
+        0.636,
+        0.337
+      ]
+    ],
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source_sha256": "18a7afc0fdc528e962a2c7c3c1f0300dd0cdabdaebdeba5aee2b4de50e89bbe3",
+    "sha256": "d08d5fd0354531285d68aaf20b8a4d6999333b5bf021f1e9ea68f2a8458107e8",
+    "width": 1200,
+    "height": 797
+  },
+  {
+    "id": "close-up",
+    "label": "Close-up portrait",
+    "file": "close-up-portrait.jpg",
+    "author": "Gromovataya",
+    "source": "https://commons.wikimedia.org/wiki/File:Woman%27s_close_portrait,_3096664.jpg",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/7/70/Woman%27s_close_portrait%2C_3096664.jpg",
+    "eyes": [
+      [
+        0.408,
+        0.381
+      ],
+      [
+        0.649,
+        0.17
+      ]
+    ],
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source_sha256": "eb77b3e953813c97978a70892d2646b88e21e227ae5bef9e6e81d310df67869b",
+    "sha256": "352aabe331f16c57e8626cd1397dee04b616b57d884d0a0cd994a2a16764d9ff",
+    "width": 1200,
+    "height": 934
+  }
+]

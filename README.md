@@ -12,6 +12,18 @@ your waiting position, and generation progress. **Clear waiting** cancels all
 waiting corrections on the server while the running correction finishes.
 You can also cancel just your own waiting photo.
 
+## Example photos
+
+Choose one of the three **Or try an example** thumbnails to load a public-domain
+portrait with adjustable eye markers already placed. No upload or external photo
+service is needed. The bundled examples are CC0 photographs sourced from
+Wikimedia Commons, with authors and source links listed under **Photo credits**
+in the app and in [the example credits](src/look_here/static/examples/CREDITS.md).
+
+The examples are resized public-source photos. They do not include personal
+uploads, and their CC0 status is recorded separately from the application's MIT
+license. Regenerate them with `uv run python scripts/fetch_examples.py`.
+
 Use **+** and **−** above the photo to zoom in up to 800%, and **Fit** to show
 the whole photo again. Toggle **Move photo** to pan by dragging, then toggle it
 off to place or adjust eye markers. Zoom also works on the corrected photo
