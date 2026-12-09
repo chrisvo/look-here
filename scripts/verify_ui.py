@@ -33,8 +33,9 @@ class TestCorrector:
         self.calls.append({key: value for key, value in kwargs.items() if key != "on_progress"})
         result = Image.new("RGB", crop.size, (24, 180, 90))
         painter = ImageDraw.Draw(result)
-        x, y = round(crop.width * .3573), round(crop.height * .4)
-        painter.ellipse((x-2,y-2,x+2,y+2), fill=(5,5,5))
+        for fraction in (.3573, .6573):
+            x, y = round(crop.width * fraction), round(crop.height * .4)
+            painter.ellipse((x-2,y-2,x+2,y+2), fill=(5,5,5))
         return result
 
 
@@ -144,6 +145,8 @@ def run():
             page.mouse.move(box["x"] + box["width"] * 355/960, box["y"] + box["height"] * .4, steps=4)
             moved_pixel = "document.getElementById('photo').getContext('2d').getImageData(355,256,1,1).data[0]"
             page.wait_for_function(moved_pixel + " < 20")
+            right_pixel = "document.getElementById('photo').getContext('2d').getImageData(643,256,1,1).data[0]"
+            assert page.evaluate(right_pixel) < 20
             assert len(app.state.corrector.calls) == calls_before_drag
             page.screenshot(path=str(ARTIFACTS / "dragging-eye.png"), full_page=True)
             page.mouse.up()
@@ -162,7 +165,25 @@ def run():
             page.get_by_role("button", name="Undo drag", exact=True).click()
             page.get_by_role("button", name="Undo drag", exact=True).wait_for(state="hidden")
             assert page.evaluate(moved_pixel) == 24
+            assert page.evaluate(right_pixel) == 24
             assert len(app.state.corrector.calls) == calls_before_drag
+
+            # Independent adjustments remain available for an existing mismatch.
+            page.locator("#fine-tune summary").click()
+            page.get_by_role("checkbox", name="Move both eyes together when dragging").uncheck()
+            box = photo.bounding_box()
+            page.screenshot(path=str(ARTIFACTS / "before-independent-drag.png"), full_page=True)
+            page.mouse.move(box["x"] + box["width"] * 343/960, box["y"] + box["height"] * .4)
+            page.mouse.down()
+            page.mouse.move(box["x"] + box["width"] * 355/960, box["y"] + box["height"] * .4, steps=3)
+            page.wait_for_function(moved_pixel + " < 20")
+            assert page.evaluate(right_pixel) == 24
+            page.mouse.up()
+            page.wait_for_function("!document.getElementById('undo-drag').hidden && !document.getElementById('undo-drag').disabled")
+            page.get_by_role("button", name="Undo drag", exact=True).click()
+            page.get_by_role("button", name="Undo drag", exact=True).wait_for(state="hidden")
+            page.get_by_role("checkbox", name="Move both eyes together when dragging").check()
+            page.locator("#fine-tune summary").click()
 
             # Escape cancels an in-progress warp rather than exporting it.
             box = photo.bounding_box()

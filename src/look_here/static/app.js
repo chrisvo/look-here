@@ -30,6 +30,7 @@ function readGaze() {
 
 $("gaze-x").addEventListener("input", readGaze);
 $("gaze-y").addEventListener("input", readGaze);
+$("link-eyes").addEventListener("change", update);
 $("gaze-reset").addEventListener("click", () => {
   $("gaze-x").value = 0;
   $("gaze-y").value = 0;
@@ -123,6 +124,8 @@ function draw() {
 function update() {
   const hasPhoto = Boolean(state.original), done = Boolean(state.result);
   const locked = state.busy || state.loading || Boolean(eyeDrag) || exporting;
+  $("upload").disabled = locked;
+  document.querySelectorAll(".example-button").forEach(button => { button.disabled = locked; });
   $("drop-zone").hidden = hasPhoto;
   $("photo-stage").hidden = !hasPhoto;
   $("view-tools").hidden = !hasPhoto;
@@ -149,13 +152,68 @@ function update() {
   $("gaze-y-value").value = state.gazeY === 0 ? "Centered" : `${Math.round(Math.abs(state.gazeY) * 100)} steps ${state.gazeY < 0 ? "up" : "down"}`;
   $("selection-count").hidden = done;
   $("selection-count").textContent = `${state.eyes.length} of 2 eyes selected`;
-  $("instruction").textContent = state.busy ? "One moment. Your original is kept safe." : exporting ? "Preparing your adjusted photo…" : done ? state.comparing ? "Showing the original. Select Show correction to adjust the eyes." : "Hold and drag an eye to adjust it. Release to keep the change." : !hasPhoto ? "Start with a photo you love." : state.eyes.length === 0 ? "Click the center of one eye." : state.eyes.length === 1 ? "Now click the center of the other eye." : "Ready. Drag either marker to adjust.";
+  $("instruction").textContent = state.busy ? "One moment. Your original is kept safe." : exporting ? "Preparing your adjusted photo…" : done ? state.comparing ? "Showing the original. Select Show correction to adjust the eyes." : $("link-eyes").checked ? "Drag either eye to nudge both eyes together." : "Hold and drag one eye to adjust it. Release to keep the change." : !hasPhoto ? "Start with a photo you love." : state.eyes.length === 0 ? "Click the center of one eye." : state.eyes.length === 1 ? "Now click the center of the other eye." : "Ready. Drag either marker to adjust.";
   canvas.classList.toggle("has-result", done);
   canvas.setAttribute("aria-label", done ? "Corrected photo. Drag inside an eye to adjust it instantly. Use Undo drag to revert, or Show original to compare." : "Photo editor. Click the center of each eye. You can drag a selection to adjust it.");
   updateViewTools();
   layoutPhoto();
   draw();
 }
+
+async function loadExample(example) {
+  if (state.busy || state.loading || eyeDrag || exporting) return;
+  let file;
+  state.loading = true;
+  showError();
+  update();
+  try {
+    const response = await fetch(`/static/examples/${encodeURIComponent(example.file)}`);
+    if (!response.ok) throw new Error("This example could not be loaded. Please try again.");
+    file = new File([await response.blob()], example.file, { type: "image/jpeg" });
+  } catch (error) { showError(error.message); }
+  finally { state.loading = false; update(); }
+  if (!file) return;
+  await loadPhoto(file);
+  if (state.file !== file) return;
+  state.eyes = example.eyes.map(([x, y]) => ({ x, y }));
+  update();
+  canvas.focus({ preventScroll: true });
+}
+
+async function showExamples() {
+  try {
+    const response = await fetch("/static/examples/examples.json");
+    if (!response.ok) return;
+    const examples = await response.json();
+    for (const example of examples) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "example-button";
+      button.setAttribute("aria-label", `Try ${example.label.toLowerCase()}`);
+      const photo = document.createElement("img");
+      photo.src = `/static/examples/${encodeURIComponent(example.file)}`;
+      photo.alt = "";
+      photo.width = example.width; photo.height = example.height;
+      const label = document.createElement("span");
+      label.textContent = example.label;
+      button.append(photo, label);
+      button.addEventListener("click", () => loadExample(example));
+      $("example-list").append(button);
+      const credit = document.createElement("li");
+      const source = document.createElement("a");
+      source.href = example.source; source.target = "_blank"; source.rel = "noopener noreferrer";
+      source.textContent = `${example.label} by ${example.author}`;
+      const license = document.createElement("a");
+      license.href = example.license_url; license.target = "_blank"; license.rel = "noopener noreferrer";
+      license.textContent = "CC0";
+      credit.append(source, " · ", license);
+      $("example-credits").append(credit);
+    }
+    $("examples").hidden = false;
+    update();
+  } catch { /* Photo upload remains available if the optional examples fail. */ }
+}
+showExamples();
 
 async function loadPhoto(file) {
   if (!file || state.busy || state.loading || eyeDrag || exporting) return;
@@ -189,6 +247,7 @@ async function loadPhoto(file) {
   $("gaze-x").value = 0;
   $("gaze-y").value = 0;
   $("fine-tune").open = false;
+  $("link-eyes").checked = true;
   Object.assign(view, { zoom: 1, pan: false, drag: null });
   viewport.scrollTo(0, 0);
   const scale = Math.min(1, 4096 / Math.max(image.naturalWidth, image.naturalHeight));
@@ -225,19 +284,21 @@ function beginEyeDrag(event) {
       (-dx * Math.sin(angle) + dy * Math.cos(angle)) / hitRy) < 1;
   });
   if (index < 0) return;
-  const eye = state.eyes[index];
   const extent = Math.ceil(rx + ry);
-  const left = Math.max(0, Math.floor(eye.x * width) - extent);
-  const top = Math.max(0, Math.floor(eye.y * height) - extent);
-  const right = Math.min(width, Math.ceil(eye.x * width) + extent);
-  const bottom = Math.min(height, Math.ceil(eye.y * height) + extent);
   const surface = document.createElement("canvas");
   surface.width = width; surface.height = height;
   const painter = surface.getContext("2d", { willReadFrequently: true });
   painter.drawImage(state.result, 0, 0);
-  const source = painter.getImageData(left, top, right - left, bottom - top);
-  eyeDrag = { surface, painter, source, left, top, rx, ry, angle, pointerId: event.pointerId,
-    cx: eye.x * width - left, cy: eye.y * height - top,
+  const affected = $("link-eyes").checked ? state.eyes : [state.eyes[index]];
+  const regions = affected.map(eye => {
+    const left = Math.max(0, Math.floor(eye.x * width) - extent);
+    const top = Math.max(0, Math.floor(eye.y * height) - extent);
+    const right = Math.min(width, Math.ceil(eye.x * width) + extent);
+    const bottom = Math.min(height, Math.ceil(eye.y * height) + extent);
+    return { left, top, cx: eye.x * width - left, cy: eye.y * height - top,
+      source: painter.getImageData(left, top, right - left, bottom - top) };
+  });
+  eyeDrag = { surface, painter, regions, rx, ry, angle, pointerId: event.pointerId,
     start: point, dx: 0, dy: 0, moved: false, frame: null };
   canvas.setPointerCapture(event.pointerId);
   update();
@@ -246,8 +307,8 @@ function beginEyeDrag(event) {
 function moveEye(event) {
   const point = locate(event);
   const drag = eyeDrag;
-  drag.dx = Math.max(-drag.rx * .45, Math.min(drag.rx * .45, (point.x - drag.start.x) * drag.surface.width));
-  drag.dy = Math.max(-drag.ry * .45, Math.min(drag.ry * .45, (point.y - drag.start.y) * drag.surface.height));
+  drag.dx = Math.max(-drag.rx * .25, Math.min(drag.rx * .25, (point.x - drag.start.x) * drag.surface.width));
+  drag.dy = Math.max(-drag.ry * .25, Math.min(drag.ry * .25, (point.y - drag.start.y) * drag.surface.height));
   drag.moved = Math.hypot(drag.dx, drag.dy) > .5;
   if (drag.frame !== null) return;
   drag.frame = requestAnimationFrame(() => {
@@ -259,8 +320,10 @@ function moveEye(event) {
 
 function paintEyeDrag() {
   const drag = eyeDrag;
-  const data = warpEye(drag.source, drag.cx, drag.cy, drag.rx, drag.ry, drag.angle, drag.dx, drag.dy);
-  drag.painter.putImageData(new ImageData(data, drag.source.width, drag.source.height), drag.left, drag.top);
+  for (const region of drag.regions) {
+    const data = warpEye(region.source, region.cx, region.cy, drag.rx, drag.ry, drag.angle, drag.dx, drag.dy);
+    drag.painter.putImageData(new ImageData(data, region.source.width, region.source.height), region.left, region.top);
+  }
   draw();
 }
 

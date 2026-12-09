@@ -30,12 +30,17 @@ the model does not guarantee exact eye contact for every face or head pose.
 For a faster manual adjustment, hold the mouse button over an eye in the
 corrected photo and drag it a little. The eye moves while you drag, without
 calling the AI model. Release to keep the change, or press Escape to cancel.
-Drag each eye separately and use **Undo drag** to undo the most recent drag.
+Dragging either eye moves both eyes together by default, with small bounded
+nudges to reduce accidental mismatched gaze. If one eye needs a separate fix,
+open **Fine-tune eye contact** and uncheck **Move both eyes together when
+dragging**. Use **Undo drag** to undo the most recent drag.
 This also works while zoomed in. Turn off **Move photo** to adjust eyes.
 
 Manual dragging uses a small local pixel warp. It is best for subtle changes;
 large moves can stretch the eye. Downloads keep the full image dimensions.
 Running another AI correction replaces the manual edits with a new result.
+Linked dragging preserves the relationship between the eyes; it does not
+automatically detect or correct an existing mismatch in the AI-generated gaze.
 
 ## Run
 

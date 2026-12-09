@@ -69,6 +69,18 @@ canvas.is-panning { cursor: grabbing; }
 #queue-list li span:last-child { margin-left: auto; color: var(--muted); }
 #queue-list li progress { width: 70px; height: 7px; accent-color: var(--accent); }
 .queue-note { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+.examples { margin-top: 22px; }
+.examples-heading { font-size: 14px; color: var(--muted); margin: 0 0 10px; }
+.example-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.example-button { display: block; overflow: hidden; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 9px; background: white; color: var(--ink); text-align: left; }
+.example-button:hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 2px 10px #2229230a; }
+.example-button img { display: block; width: 100%; height: 112px; object-fit: cover; object-position: center 30%; }
+.example-button span { display: block; padding: 9px 10px; font-size: 13px; }
+.example-credits { margin-top: 10px; color: var(--muted); font-size: 12px; }
+.example-credits summary { cursor: pointer; }
+.example-credits ul { padding-left: 18px; }
+.example-credits a { color: var(--accent); }
+@media (max-width: 600px) { .example-list { gap: 8px; } .example-button img { height: 82px; } .example-button span { padding: 8px; font-size: 12px; } }
 .spinner { display: block; width: 26px; height: 26px; border: 2px solid #d3dfcf; border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .error { margin: 0; border-top: 1px solid #e7d8d0; padding: 15px 22px; color: #8b392c; background: #fff8f4; font-size: 14px; overflow-wrap: anywhere; }
@@ -80,6 +92,8 @@ canvas.is-panning { cursor: grabbing; }
 .fine-tune output { color: var(--muted); font-size: 13px; }
 .fine-tune input { width: 100%; margin: 0 0 6px; accent-color: var(--accent); }
 .fine-tune .text-button { justify-self: start; }
+.fine-tune .link-eyes { justify-content: flex-start; align-items: center; margin-bottom: 8px; }
+.fine-tune .link-eyes input { width: auto; margin: 0; }
 .privacy { font-size: 12px; color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 7px; margin: 18px 0; }
 .setup { color: var(--muted); font-size: 13px; max-width: 570px; margin: 20px auto; text-align: center; }
 .setup summary { cursor: pointer; }
